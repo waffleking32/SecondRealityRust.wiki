@@ -12,7 +12,7 @@ is `VISU/C/U2E.C`, and the scene is the packed 3D Studio export `U2E.00M`, `.0AA
 
 ## What you see
 
-![The handover: JPLOGO's settled picture faded to a solid white column by the palette alone](images/u2e-34100.png)
+![The handover: JPLOGO's settled picture, still in its 400-line mode, faded to a solid white column by the palette alone](images/u2e-34084.png)
 
 ![The letterbox: the column has widened into a white 320×150 band between black bars](images/u2e-34200.png)
 
@@ -31,7 +31,8 @@ the centre-vertex sort gets wrong.
 
 ### 1. Turning a jelly into a letterbox with the palette
 
-When U2E starts, JPLOGO's picture is still on screen. U2E reads the BIOS video mode. If it is
+When U2E starts, JPLOGO's picture is still on screen, and so is JPLOGO's 400-line display mode: U2E
+writes no video register until 50 retraces in. U2E reads the BIOS video mode. If it is
 above 3 (a graphics mode, so a previous part left a picture), it reads the live DAC into `fpal`
 instead of initialising the screen and starting from a palette of its own. The intro is then 100 retraces of palette and
 memory tricks:
@@ -58,8 +59,10 @@ is a solid white column 185 pixels wide (x 68-252) on black. `fadeset` then redr
 | 175-199 | 0 | 252 | 0 |
 
 Under the whitened palette, 252 and 253 are white and 254 is still black, so the new screen looks
-exactly like the old one: a white column. The switch from JPLOGO's 400-line mode to U2E's
-200-line mode happens behind an unchanged picture. The fade-out then does the transition. 252
+exactly like the old one: a white column. `fadeset` writes the top 200 of the 400 lines JPLOGO is
+still showing; one retrace later U2E sets bit 7 of CRTC register 9 and zeroes its maximum scan
+line, so every line is scanned twice and those 200 rows fill the screen. The switch from JPLOGO's
+400-line mode to U2E's 200-line mode happens behind an unchanged picture. The fade-out then does the transition. 252
 goes to black, which removes the column's top and bottom 25 rows, and 254 rises to white, which
 fills in the sides of the middle band. The column widens into a white 320×150 band between black
 bars, the letterbox the city will be drawn in (`vid_window(0,319,25,174,...)`). The main palette
@@ -218,7 +221,9 @@ The part is
 `dis_waitb()`, then uploaded, so the port computes it on one tick and uploads it on the next
 (`flush_palette`, `flush_teardown`). `U2e::prepare` always takes the "previous part left graphics"
 branch: every port run starts on the graphics surface, either after the shell's boot screen or
-after the previous part.
+after the previous part. After JPLOGO it also keeps JPLOGO's 320×400 view, and the `Crtc` phase
+halves its height, so the whitening happens at full size as in the original (the full run's
+reference frame 34110, inside the whitening, matches byte for byte).
 
 The engine is shared with U2A:
 [`parts/visu/mod.rs`](https://github.com/waffleking32/SecondRealityRust/blob/main/bins/secondreality/src/parts/visu/mod.rs)
